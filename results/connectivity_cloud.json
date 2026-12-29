@@ -1,0 +1,52 @@
+[
+ {
+  "endpoint": "wss://ws.derivws.com/websockets/v3?app_id=1089",
+  "timestamp": "2026-12-26T13:51:13Z",
+  "route": "Independent cloud browser",
+  "country": "Not recorded",
+  "latency_ms": "Not measured",
+  "result": "Error page",
+  "cloudflare_error": 1016,
+  "websocket": "Not reached"
+ },
+ {
+  "endpoint": "https://api.derivws.com/trading/v1/options/ws/public",
+  "timestamp": "2026-12-26T13:51:14Z",
+  "route": "Independent cloud browser",
+  "country": "Not recorded",
+  "latency_ms": "Not measured",
+  "result": "Server answered: WebSocket upgrade expected",
+  "cloudflare_error": null,
+  "websocket": "Not applicable (plain page load)"
+ },
+ {
+  "endpoint": "Deriv API Playground, public mode",
+  "timestamp": "2026-12-26T13:48:34Z",
+  "route": "Independent cloud browser",
+  "country": "Not recorded",
+  "latency_ms": "Not measured",
+  "result": "active_symbols returned",
+  "cloudflare_error": null,
+  "websocket": "OK"
+ },
+ {
+  "endpoint": "Deriv API Playground, public mode",
+  "timestamp": "2026-12-26T13:49:26Z",
+  "route": "Independent cloud browser",
+  "country": "Not recorded",
+  "latency_ms": "Not measured",
+  "result": "ticks R_100 streamed for 18 s",
+  "cloudflare_error": null,
+  "websocket": "OK"
+ },
+ {
+  "endpoint": "Deriv API Playground, public mode",
+  "timestamp": "2026-12-26T13:50:06Z",
+  "route": "Independent cloud browser",
+  "country": "Not recorded",
+  "latency_ms": "Not measured",
+  "result": "ticks_history R_100, 120 prices",
+  "cloudflare_error": null,
+  "websocket": "OK"
+ }
+]

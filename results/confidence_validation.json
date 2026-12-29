@@ -1,0 +1,22 @@
+{
+ "no_pattern": {
+  "runs": 60,
+  "shown_at_first_test": 0,
+  "shown_at_any_of_41_tests": 0,
+  "any_test_95pct_range": [
+   0.0,
+   0.0602
+  ],
+  "share_of_tests_shown": 0.0
+ },
+ "real_pattern": {
+  "runs": 30,
+  "shown_at_first_test": 23,
+  "shown_at_any_of_41_tests": 30,
+  "any_test_95pct_range": [
+   0.8865,
+   1.0
+  ],
+  "share_of_tests_shown": 0.8731707317073171
+ }
+}

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OTC Signal Agent</title>
+<style>
+:root{--bg:#f3f5f4;--panel:#fff;--ink:#15211d;--mute:#5a6964;--line:#d9dfdc;--up:#0b7a55;--down:#c2412d;--warn:#8a5a00;--warnbg:#fdf1d3;--accent:#1c4f8f;--soft:#eaefec;--upbg:#e1f3ec;--downbg:#fbe7e3}
+@media(prefers-color-scheme:dark){:root{--bg:#101715;--panel:#18211e;--ink:#e8eeeb;--mute:#9aaaa4;--line:#2b3833;--up:#3fc796;--down:#f07f6a;--warn:#f0c060;--warnbg:#33290f;--accent:#82b1ee;--soft:#212c28;--upbg:#12352a;--downbg:#3a1d18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+header,main{max-width:1320px;margin:auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-top:16px;padding-bottom:12px}
+h1{font-size:19px;margin:0;font-weight:650}
+h2{font-size:15px;margin:0 0 12px;font-weight:650}
+.stat{display:flex;gap:6px;align-items:baseline;color:var(--mute);font-size:13px}.stat b{color:var(--ink);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--down);align-self:center}.dot.ok{background:var(--up)}.dot.wait{background:var(--warn)}
+.sp{margin-left:auto}
+.banner{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:550}
+.banner.live{background:var(--soft);color:var(--ink)}
+.feeds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;text-align:left}
+button:hover:not(:disabled){border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+button:disabled{cursor:not-allowed;background:transparent;border-style:dashed;color:var(--mute)}
+.feeds small{display:block;color:var(--mute);font-size:12px}
+#feedNote{color:var(--mute);font-size:13px;margin:0 0 14px;min-height:19px}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);align-items:stretch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+#price{font-size:30px;font-weight:650;letter-spacing:-.01em}
+canvas{width:100%;height:320px;display:block;margin-top:8px}
+select,input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+#sig{border-radius:8px;padding:16px;background:var(--soft);min-height:172px;display:flex;flex-direction:column;justify-content:center}
+#sig.up{background:var(--upbg)}#sig.down{background:var(--downbg)}#sig.go{outline:3px solid currentColor;outline-offset:-3px}
+#sig.up .dir,#sig.up.go{color:var(--up)}#sig.down .dir,#sig.down.go{color:var(--down)}
+.dir{font-size:34px;font-weight:750;line-height:1.1}.cd{font-size:26px;font-weight:650;margin-top:8px;color:var(--ink)}.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.conf{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.conf .p{font-size:26px;font-weight:700}
+ul{margin:8px 0 0;padding-left:18px;font-size:14px}li{margin:2px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px 16px}
+.kpis div span{display:block;color:var(--mute);font-size:13px}.kpis div b{font-size:20px;font-weight:650}
+.section{margin-top:14px}.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:550}td.wrap{white-space:normal;min-width:180px}tr:last-child td{border:0}
+.t{color:var(--up);font-weight:650}.f{color:var(--down);font-weight:650}.muted{color:var(--mute)}
+form{display:flex;gap:8px;flex-wrap:wrap}footer{max-width:1320px;margin:auto;padding:18px 20px 32px;color:var(--mute);font-size:13px}
+.faults{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.mini{padding:2px 9px;font-size:13px}.faults button{padding:5px 10px;font-size:13px}
+@media(max-width:900px){#top>.panel:nth-child(2){order:-1}.cd{font-size:22px}.grid,.two{grid-template-columns:minmax(0,1fr)}.sp{margin-left:0}canvas{height:250px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>OTC Signal Agent</h1>
+  <div class="stat"><i class="dot" id="dot"></i><b id="status" role="status">Starting</b></div>
+  <div class="stat">Last price <b class="num" id="age">–</b></div>
+  <div class="stat">Feed delay <b class="num" id="delay">–</b></div>
+  <div class="stat">Alerts <b id="notif">–</b></div>
+  <button id="sound" class="sp" aria-pressed="false">Sound off</button>
+</header>
+<main>
+  <div class="banner" id="banner">Connecting to the agent…</div>
+  <div class="feeds" id="feeds" role="group" aria-label="Instrument"></div>
+  <p id="feedNote"></p>
+
+  <div class="grid" id="top">
+    <section class="panel">
+      <div class="row">
+        <div><div id="name" class="muted">–</div><div id="price" class="num">–</div></div>
+        <label class="muted">Candles <select id="iv"><option value="5">5 sec</option><option value="15">15 sec</option><option value="30">30 sec</option><option value="60">1 min</option></select></label>
+      </div>
+      <canvas id="chart" role="img" aria-label="Candlestick chart"></canvas>
+      <div class="muted num" id="ohlc" style="font-size:13px;margin-top:6px">–</div>
+    </section>
+    <section class="panel">
+      <h2>Signal</h2>
+      <div id="sig"><div class="dir" id="dir">No signal</div><div class="cd num" id="cd"></div><div class="sub" id="sub"></div></div>
+      <div class="conf"><div class="muted">Confidence</div><div class="p num" id="prob">–</div><div class="sub" id="probNote"></div></div>
+      <ul id="why"></ul>
+    </section>
+  </div>
+
+  <section class="panel section">
+    <div class="row"><h2>Session performance <span class="muted" style="font-weight:400">(paper trading, no real money)</span></h2>
+      <form id="sf"><input id="prof" maxlength="60" aria-label="Trader name" placeholder="Trader name"><button>Start new session</button></form></div>
+    <div class="kpis num" id="kpi"></div>
+  </section>
+
+  <section class="panel section"><h2>Signal history</h2><div class="scroll"><table><thead><tr><th>#</th><th>Time</th><th>Instrument</th><th>Data</th><th>Direction</th><th>Confidence</th><th>Entry</th><th>Exit</th><th>Result</th><th>P&amp;L</th></tr></thead><tbody id="hist" class="num"></tbody></table></div></section>
+
+  <div class="grid two section">
+    <section class="panel"><h2>Leaderboard</h2><div id="board"></div></section>
+    <section class="panel"><h2>Confidence engine</h2><div id="model"></div></section>
+  </div>
+
+  <section class="panel section"><h2>Saved replays <span class="muted" style="font-weight:400">(past prices, same rules as live)</span></h2><div id="replays"></div></section>
+
+  <section class="panel section"><div class="row"><h2>Alert deliveries</h2><button id="testAlert">Send test alert</button></div><div id="alerts"></div><p class="muted" id="alertNote" role="status" style="margin:8px 0 0;font-size:13px"></p></section>
+
+  <section class="panel section"><h2>Data quality and timing</h2><div class="kpis num" id="dq"></div>
+    <div id="faults" hidden><div class="faults"><span class="muted" style="align-self:center;font-size:13px">Test the simulated feed:</span>
+      <button data-f="stall">Freeze prices</button><button data-f="disconnect">Drop connection</button><button data-f="duplicate">Repeat a price</button><button data-f="bad_tick">Send a bad price</button></div></div>
+  </section>
+</main>
+<footer>Signals are for research and paper trading. They are not financial advice, and nothing here promises a profit or a win rate.</footer>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const api=(u,b)=>fetch(u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.detail||r.status);return j});
+const put=(id,h)=>{const e=$(id);if(e._h!==h){e.innerHTML=h;e._h=h}},pc=(x,d=0)=>x==null?"–":(x*100).toFixed(d)+"%",ms=x=>x==null?"–":Math.abs(x)<1000?Math.round(x)+" ms":(x/1000).toFixed(1)+" s";
+const TIER={SIMULATED:"Simulated",FOREX_NOT_OTC:"Forex, not OTC",BROKER_LIVE:"Live broker",BROKER_OTC:"Broker OTC",BROKER_OTC_RELAY:"Broker OTC via relay",INDEPENDENT_OTC:"Independent OTC",FILE:"Recorded file"};
+let S=null,at=0,C=null,sound=false,ac=null,beeped=null,digits=5;
+const hms=t=>new Date(t*1000).toLocaleTimeString([], {hour12:false});
+
+function render(){
+  if(!S)return;const i=S.instrument,g=S.signal;digits=i?i.digits:5;
+  $("dot").className="dot "+(S.fresh?"ok":S.status=="CONNECTING"?"wait":"");
+  $("status").textContent=S.fresh?"Connected":S.status=="CONNECTED"?"Price feed stalled":({CONNECTING:"Connecting",DISCONNECTED:"Disconnected",UNAVAILABLE:"Unavailable",IDLE:"Idle"})[S.status];
+  $("status").title=S.status_detail;$("delay").textContent=ms(S.feed_delay_ms);
+  const n=S.notifications;$("notif").textContent=[n.telegram&&"Telegram",n.ntfy&&"ntfy",n.webhook&&"Webhook"].filter(Boolean).join(", ")||"Screen only";
+  let b="",live=false;
+  if(!i)b=S.status_detail||"No feed selected.";
+  else if(i.tier=="SIMULATED")b="SIMULATED PRICES. These are generated by this program and are not from any broker.";
+  else if(i.tier=="FOREX_NOT_OTC")b="ORDINARY FOREX, NOT OTC. These prices differ from any broker's OTC prices.";
+  else if(i.tier=="BROKER_OTC_RELAY"){b="LIVE OTC PRICES: "+i.source+". "+i.note;live=true}
+  else if(i.tier=="INDEPENDENT_OTC")b="INDEPENDENT OTC, NOT A BROKER. "+i.note;
+  else{b="LIVE BROKER FEED: "+i.source+". "+i.note;live=true}
+  if(i&&!S.fresh&&S.status!="CONNECTING")b+=" "+S.status_detail+(S.status=="CONNECTED"?". Prices have stopped, so signals are paused.":"");
+  if(i&&!i.is_open)b+=" This market is closed now.";
+  if(S.timing_warning)b+=" Timing warning: "+S.timing_warning+". Entry alerts are paused.";
+  $("banner").textContent=b;$("banner").className="banner"+(live?" live":"");
+  $("name").textContent=i?i.name+" · "+TIER[i.tier]:"–";$("price").textContent=S.price!=null?S.price.toFixed(digits):"–";
+  $("faults").hidden=!i||i.tier!="SIMULATED";
+  const why=$("why");
+  if(g){
+    $("dir").textContent=g.direction>0?"UP / BUY":"DOWN / SELL";
+    $("prob").textContent=g.probability!=null?pc(g.probability):"Not available";
+    $("probNote").textContent=g.probability!=null?g.confidence_reason:g.confidence_note+". "+g.confidence_reason+".";
+    let l=g.reasons.map(r=>"<li>"+esc(r)+"</li>").join("");
+    if(g.factors&&g.factors.length)l+=g.factors.map(f=>"<li>"+(f.raises?"Raises":"Lowers")+" confidence: "+esc(f.text)+"</li>").join("");
+    put("why",l);
+  }else{$("dir").textContent="No signal";$("prob").textContent="–";$("probNote").textContent="";put("why","");$("cd").textContent="";
+    $("sub").textContent=S.fresh?S.note.replace(/^NO SIGNAL: /,"").replace(/^./,c=>c.toUpperCase())+".":"Signals are paused until prices are flowing."}
+  const t=S.timing,k=S.ticks,sg=S.settings;
+  put("dq",[["Typical feed delay",ms(S.feed_delay_ms)],["Slowest 5%",ms(S.feed_delay_p95_ms)],["Clock accuracy",S.clock_uncertainty_ms==null?"–":"±"+ms(S.clock_uncertainty_ms)],["Alert timing error",t.alerts?ms(t.alert_late_ms_p50):"–"],["Worst alert error",t.alerts?ms(t.alert_late_ms_max):"–"],["Good prices",k.ok||0],["Duplicates dropped",k.duplicate||0],["Bad prices dropped",k.invalid||0],["Out of order",k.late||0],["Reconnects",S.reconnects]].map(([a,v])=>`<div><span>${a}</span><b>${v}</b></div>`).join(""));
+  frame();
+}
+function frame(){
+  if(!S)return;const el=performance.now()-at,g=S.signal,x=$("sig");
+  $("age").textContent=S.data_age_ms==null?"–":((S.data_age_ms+el)/1000).toFixed(1)+" s ago";
+  if(!g){x.className="";return}
+  const e=(g.entry_in_ms-el)/1000,q=(g.expiry_in_ms-el)/1000,go=g.status=="ALERTED"&&e>0;
+  x.className=(g.direction>0?"up":"down")+(go?" go":"");
+  if(e>0){$("cd").textContent=(go?"Get ready: ":"Entry in ")+e.toFixed(1)+" s";$("sub").textContent="Entry at "+hms(g.entry_at)+", expiry "+S.settings.expiry_s+" s"}
+  else if(g.status=="PENDING"||g.status=="ALERTED"&&e<-1){$("cd").textContent="Waiting for confirmation";$("sub").textContent=""}
+  else{$("cd").textContent=q>0?"Entered. Closes in "+q.toFixed(1)+" s":"Settling";$("sub").textContent=g.entry_price?"Entry price "+g.entry_price.toFixed(digits):""}
+  if(go&&beeped!=g.id){beeped=g.id;beep()}
+}
+function beep(){if(!sound||!ac)return;[0,.18].forEach(d=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=880;v.gain.value=.15;o.connect(v).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.11)})}
+
+function draw(){
+  const c=$("chart"),r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;c.width=r.width*d;c.height=r.height*d;
+  const x=c.getContext("2d");x.scale(d,d);const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();
+  if(!C)return;const N=Math.max(24,Math.floor((r.width-74)/9));let a=C.candles.slice();if(C.forming)a.push({...C.forming,f:1});a=a.slice(-N);
+  x.font="12px system-ui";x.fillStyle=v("--mute");if(!a.length){x.fillText("Waiting for the first candle",12,24);return}
+  let lo=Math.min(...a.map(k=>k.low)),hi=Math.max(...a.map(k=>k.high));const g=S&&S.signal;if(hi==lo){hi+=1e-5;lo-=1e-5}const pad=(hi-lo)*.1;hi+=pad;lo-=pad;
+  const W=r.width-74,H=r.height-24,y=p=>(hi-p)/(hi-lo)*H,w=W/N;
+  x.strokeStyle=v("--line");x.lineWidth=1;for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,q=Math.round(y(p))+.5;x.beginPath();x.moveTo(0,q);x.lineTo(W,q);x.stroke();x.fillText(p.toFixed(digits),W+6,Math.min(H-2,Math.max(11,q+4)))}
+  a.forEach((k,i)=>{const X=(i+(N-a.length))*w+w/2,up=k.close>=k.open;x.globalAlpha=k.complete===false?.35:1;x.strokeStyle=x.fillStyle=v(up?"--up":"--down");
+    x.beginPath();x.moveTo(X,y(k.high));x.lineTo(X,y(k.low));x.stroke();const t=y(Math.max(k.open,k.close)),h=Math.max(1,Math.abs(y(k.open)-y(k.close))),bw=Math.max(3,w*.64);
+    k.f?x.strokeRect(X-bw/2,t,bw,h):x.fillRect(X-bw/2,t,bw,h)});
+  x.globalAlpha=1;x.fillStyle=v("--mute");let lastX=-99;a.forEach((k,i)=>{const X=(i+(N-a.length))*w;if(X-lastX>110&&X<W-60){x.fillText(hms(k.start),X,H+17);lastX=X}});
+  if(g&&g.entry_price){const q=y(g.entry_price);if(q>0&&q<H){x.strokeStyle=v("--accent");x.setLineDash([5,4]);x.beginPath();x.moveTo(0,q);x.lineTo(W,q);x.stroke();x.setLineDash([]);x.fillStyle=v("--accent");x.fillText("entry",4,q-4)}}
+  const f=C.forming;$("ohlc").textContent=f?`Forming candle: open ${f.open.toFixed(digits)}, high ${f.high.toFixed(digits)}, low ${f.low.toFixed(digits)}, now ${f.close.toFixed(digits)}. Signals use completed candles only.`:"Signals use completed candles only.";
+}
+async function loadCandles(){try{C=await api("/api/candles?interval="+$("iv").value);draw()}catch{}}
+async function loadFeeds(){const r=await api("/api/instruments"),cur=S&&S.instrument&&S.instrument.id;
+  put("feeds",r.items.map(i=>`<button data-id="${esc(i.id)}" aria-pressed="${i.id==cur}" ${i.available?"":"disabled"} title="${esc(i.note)}">${esc(i.name)}<small>${i.available?TIER[i.tier]+(i.is_open?"":", closed"):"Not available"}</small></button>`).join(""));
+  const e=r.errors,locked=r.items.some(i=>i.requested&&!i.available);
+  $("feedNote").textContent=[locked&&"The locked OTC pairs open when a price provider with live access is set up. Hover for details.",e.deriv&&"Deriv could not be reached from this computer.",e.otcharts&&"OTCharts: "+e.otcharts+".",e.quotc&&"QUOTC: "+e.quotc+"."].filter(Boolean).join(" ")}
+async function loadReplays(){const r=await api("/api/replays?limit=8");
+  put("replays",r.length?`<div class="scroll"><table class="num"><thead><tr><th>#</th><th>Saved</th><th>Instrument</th><th>Data</th><th>Prices</th><th>Trades</th><th>Win rate</th><th>Needed</th><th>Per stake</th><th>Repeat check</th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.id}</td><td>${new Date(x.created*1000).toLocaleString([], {dateStyle:"short",timeStyle:"short"})}</td><td>${esc(x.instrument)}</td><td>${esc(TIER[x.tier]||x.tier)}</td><td>${x.prices.toLocaleString()}</td><td>${x.stats.wins+x.stats.losses}</td><td>${pc(x.stats.win_rate,1)}</td><td>${pc(x.stats.breakeven,1)}</td><td>${pc(x.stats.profit_per_stake,1)}</td><td>${x.checked?`<span class="${x.check_ok?"t":"f"}" title="${esc(x.check_note)}">${x.check_ok?"Passed":"Failed"}</span> `:""}${x.rerunnable?`<button class="mini" data-r="${x.id}">Run again</button>`:'<span class="muted">Prices erased</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted" style="margin:0">The first replay is saved shortly after a feed with history is opened.</p>')}
+async function loadAlerts(){const r=await api("/api/deliveries?limit=8");
+  put("alerts",r.length?`<div class="scroll"><table class="num"><thead><tr><th>Time</th><th>Message</th><th>Channel</th><th>Result</th><th>Took</th></tr></thead><tbody>${r.map(x=>`<tr><td>${hms(x.ts)}</td><td>${x.kind[0].toUpperCase()+x.kind.slice(1)}${x.signal_id?" #"+x.signal_id:""}</td><td>${x.channel}</td><td class="wrap"><span class="${x.ok?"t":"f"}">${x.ok?"Accepted":"Failed"}</span> <span class="muted">${esc(x.ok?x.receipt:x.error)}</span></td><td>${ms(x.latency_ms)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted" style="margin:0">Nothing sent yet.</p>')}
+const RES={WIN:"t",LOSS:"f"},cap=s=>s[0]+s.slice(1).toLowerCase();
+async function loadStats(){const [p,h,l,m]=await Promise.all(["performance","signals?limit=25","leaderboard","model"].map(u=>api("/api/"+u)));
+  const st=p.streak;put("kpi",[["Signals",p.total],["Won",p.wins],["Lost",p.losses],["Tied",p.ties],["Open",p.unresolved],["Cancelled or void",p.cancelled+p.suppressed+p.void],["Win rate",pc(p.win_rate,1)],["Needed to break even",pc(S&&S.contract.breakeven,1)],["Paper P&L",(p.pnl>=0?"+":"")+p.pnl.toFixed(2)],["Current streak",st?Math.abs(st)+(st>0?" won":" lost"):"–"],["Best / worst run",p.best_streak+" / "+p.worst_streak]].map(([a,v])=>`<div><span>${a}</span><b>${v}</b></div>`).join(""));
+  const f=x=>x==null?"–":x.toFixed(5);
+  put("hist",h.map(s=>`<tr><td>${s.id}</td><td>${hms(s.signal_ts)}</td><td>${esc(s.instrument_name)}</td><td>${TIER[s.tier]}</td><td class="${s.direction>0?"t":"f"}">${s.direction>0?"Up":"Down"}</td><td>${s.probability!=null?pc(s.probability):"–"}</td><td>${f(s.entry_price)}</td><td>${f(s.exit_price)}</td><td class="${RES[s.status]||"muted"}" title="${esc(s.status_reason)}">${cap(s.status)}${s.status_reason?`: <span class="muted" style="font-weight:400">${esc(s.status_reason)}</span>`:""}</td><td>${s.pnl==null?"–":(s.pnl>0?"+":"")+s.pnl.toFixed(2)}</td></tr>`).join("")||`<tr><td colspan="10" class="muted">No signals yet.</td></tr>`);
+  const row=(r,i)=>`<tr><td>${i}</td><td>${esc(r.profile)}</td><td>${esc(r.instrument)}<br><span class="muted">${TIER[r.tier]}</span></td><td>${r.trades}</td><td>${pc(r.win_rate,1)}</td><td>${(r.pnl>=0?"+":"")+r.pnl.toFixed(2)}</td></tr>`;
+  put("board",(l.ranked.length||l.not_ranked.length?`<div class="scroll"><table class="num"><thead><tr><th>Rank</th><th>Trader</th><th>Instrument</th><th>Trades</th><th>Win rate</th><th>Paper P&amp;L</th></tr></thead><tbody>${l.ranked.map((r,i)=>row(r,i+1)).join("")}${l.not_ranked.map(r=>row(r,"Too few")).join("")}</tbody></table></div>`:"")+`<p class="muted" style="margin:10px 0 0;font-size:13px">Counts finished sessions with at least ${l.min_trades} results. Ranked by ${esc(l.metric[0].toLowerCase()+l.metric.slice(1))}.</p>`);
+  const r=m.report||{},hs=m.history,lc=m.live_calibration;
+  put("model",`<p style="margin:0 0 10px"><b class="${m.ready?"t":""}">${m.state=="TRAINING"?"Training on recent history":m.ready?"Percentages are on":"Percentages are off"}</b><br><span class="muted">${esc(m.reason)}.</span></p><div class="scroll"><table class="num"><tbody>${[["Outcomes used",m.n+(m.live_outcomes?" ("+m.live_outcomes+" from paper trading)":"")],["Historical win rate",pc(m.base_rate,1)],["Unseen outcomes tested",r.n_test??"–"],["Brier score (coin flip 0.250)",r.brier?.toFixed(3)??"–"],["Log loss (coin flip 0.693)",r.log_loss?.toFixed(3)??"–"],["Calibration error",r.ece==null?"–":pc(r.ece,1)+" (chance alone: "+pc(r.ece_by_chance,1)+")"],["Later periods where it helped",r.forward?r.forward.good+" of "+r.forward.folds.length:"–"],["Evidence (needed)",r.forward?Math.min(r.t_vs_coin,r.t_block,r.forward.t_block).toFixed(1)+" ("+r.evidence_needed+")":"–"],["Ranks wins above losses",pc(r.auc)],["Accuracy",pc(r.accuracy,1)],["Precision / recall",r.precision==null?"–":pc(r.precision)+" / "+pc(r.recall)],["Live percentages checked",lc.enough?lc.n+", error "+pc(lc.ece,1):lc.n+" of 30 needed"]].map(([a,v])=>`<tr><td class="muted">${a}</td><td>${v}</td></tr>`).join("")}</tbody></table></div>${r.reliability?`<div class="scroll" style="margin-top:10px"><table class="num"><thead><tr><th>Predicted</th>${r.reliability.map(b=>`<td>${pc(b.predicted)}</td>`).join("")}</tr><tr><th>Actual</th>${r.reliability.map(b=>`<td>${pc(b.actual)}</td>`).join("")}</tr></thead></table></div>`:""}`);
+}
+let wait=500;
+function connect(){const w=new WebSocket((location.protocol=="https:"?"wss://":"ws://")+location.host+"/ws");
+  w.onmessage=m=>{wait=500;const d=JSON.parse(m.data);S=d.state;at=performance.now();render();const e=new Set(d.events);
+    if(e.has("hello")||e.has("switched")||e.has("catalog"))loadFeeds().catch(()=>{});
+    if(e.has("hello")||["signal","entered","finished","model","session","switched"].some(k=>e.has(k)))loadStats().catch(()=>{});
+    if(e.has("hello")||e.has("replay"))loadReplays().catch(()=>{});
+    if(e.has("hello")||e.has("delivery"))loadAlerts().catch(()=>{});
+    if(e.has("hello")&&!$("prof").value)$("prof").value=S.session.profile;loadCandles()};
+  w.onclose=()=>{S=null;$("dot").className="dot";$("status").textContent="Agent not running";$("banner").textContent="The dashboard lost contact with the agent. Reconnecting…";$("sig").className="";$("dir").textContent="No signal";$("cd").textContent=$("sub").textContent="";setTimeout(connect,wait);wait=Math.min(wait*2,8000)}}
+$("feeds").onclick=e=>{const b=e.target.closest("button");if(b&&!b.disabled)api("/api/instrument",{id:b.dataset.id}).catch(x=>$("feedNote").textContent=x.message)};
+$("faults").onclick=e=>{const f=e.target.dataset.f;if(f)api("/api/simulate-fault",{fault:f}).catch(()=>{})};
+$("sf").onsubmit=e=>{e.preventDefault();const p=$("prof").value.trim();if(p)api("/api/session",{profile:p}).catch(()=>{})};
+$("replays").onclick=async e=>{const b=e.target.closest("[data-r]");if(!b)return;b.disabled=true;b.textContent="Running…";try{await api("/api/replays/"+b.dataset.r+"/verify",{})}catch{}$("replays")._h=null;loadReplays().catch(()=>{})};
+$("testAlert").onclick=async()=>{$("testAlert").disabled=true;$("alertNote").textContent="Sending…";try{const r=await api("/api/test-alert",{send:true});$("alertNote").textContent=r.every(x=>x.ok)?"Accepted by "+r.map(x=>x.channel).join(", ")+".":"Failed: "+r.filter(x=>!x.ok).map(x=>x.channel+" "+x.error).join(", ")}catch(x){$("alertNote").textContent=x.message}$("testAlert").disabled=false};
+$("sound").onclick=()=>{sound=!sound;ac=ac||new AudioContext();ac.resume();$("sound").textContent=sound?"Sound on":"Sound off";$("sound").setAttribute("aria-pressed",sound);beep()};
+$("iv").onchange=loadCandles;addEventListener("resize",draw);setInterval(frame,100);connect();
+</script>
+</body>
+</html>
